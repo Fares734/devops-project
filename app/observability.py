@@ -17,6 +17,12 @@ from prometheus_client import Counter, Histogram
 
 REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "route", "status"])
 LATENCY = Histogram("http_request_duration_seconds", "HTTP request latency", ["method", "route"])
+# Headers recommended by OWASP ZAP for an API (rules 10021, 90004, 10049)
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cache-Control": "no-store",
+}
 
 
 class JsonFormatter(logging.Formatter):
@@ -72,5 +78,5 @@ def instrument(app: FastAPI) -> None:
         level = {5: logging.ERROR, 4: logging.WARNING}.get(status // 100, logging.INFO)
         fields.update(status=status, duration_ms=round(duration * 1000, 2))
         logger.log(level, "request", extra={"fields": fields})
-        response.headers["X-Trace-Id"] = trace_id
+        response.headers.update(SECURITY_HEADERS | {"X-Trace-Id": trace_id})
         return response
