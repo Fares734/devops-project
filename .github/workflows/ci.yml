@@ -177,6 +177,16 @@ jobs:
           curl -fsS "$API_URL/metrics" | grep -q http_requests_total
           kubectl -n devops-api logs deployment/devops-api --tail=5
 
+      # Image volumineuse (~2 Go) : on la télécharge avec plusieurs tentatives
+      # pour ne pas échouer sur une coupure réseau passagère du registre
+      - name: Téléchargement de l'image ZAP (avec retries)
+        run: |
+          for i in 1 2 3 4 5; do
+            docker pull -q ghcr.io/zaproxy/zaproxy:stable && exit 0
+            echo "Tentative $i échouée, nouvel essai dans $((i * 10)) s"; sleep $((i * 10))
+          done
+          exit 1
+
       - name: DAST - ZAP baseline (scan passif)
         run: |
           mkdir -p reports/zap && chmod 777 reports/zap
