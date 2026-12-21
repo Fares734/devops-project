@@ -1,0 +1,42 @@
+# Stack locale : API + Prometheus + Grafana + Jaeger
+#   docker compose up -d --build
+#   API http://localhost:8000 · Prometheus http://localhost:9090
+#   Grafana http://localhost:3000 · Jaeger http://localhost:16686
+services:
+  api:
+    build: .
+    image: farestekaya/devops-api:local
+    ports: ["8000:8000"]
+    environment:
+      LOG_LEVEL: INFO
+      OTEL_SERVICE_NAME: devops-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [jaeger]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports: ["9090:9090"]
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on: [api]
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}  # démo locale uniquement
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"  # UI
+      - "4318:4318"    # OTLP/HTTP
