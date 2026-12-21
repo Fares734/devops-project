@@ -10,8 +10,13 @@ kubectl config use-context "kind-$CLUSTER" >/dev/null
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   echo ">> Build de l'image $IMAGE"; docker build -t "$IMAGE" .
 fi
-echo ">> Chargement de $IMAGE dans les nœuds kind (pas besoin de registre)"
-kind load docker-image "$IMAGE" --name "$CLUSTER"
+# Tag immuable dérivé du contenu de l'image : une image reconstruite sous le même nom
+# (ex. devops-api:dev) obtient un nouveau tag, donc le Deployment change → rolling update.
+IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE" | cut -d: -f2 | cut -c1-12)
+DEPLOY_IMAGE="${IMAGE%:*}:img-$IMAGE_ID"
+docker tag "$IMAGE" "$DEPLOY_IMAGE"
+echo ">> Chargement de $DEPLOY_IMAGE dans les nœuds kind (pas besoin de registre)"
+kind load docker-image "$DEPLOY_IMAGE" --name "$CLUSTER"
 
 if [ "$WITH_MONITORING" = "1" ] && [ -d k8s/monitoring ]; then
   echo ">> Déploiement du monitoring (Prometheus, Grafana, Jaeger)"
@@ -26,8 +31,8 @@ if [ "$WITH_MONITORING" = "1" ] && [ -d k8s/monitoring ]; then
   kubectl -n monitoring rollout restart deployment/prometheus deployment/grafana
 fi
 
-echo ">> Déploiement de l'API avec l'image $IMAGE"
-kubectl kustomize k8s | sed "s#image: farestekaya/devops-api:latest#image: $IMAGE#" | kubectl apply -f -
+echo ">> Déploiement de l'API avec l'image $DEPLOY_IMAGE"
+kubectl kustomize k8s | sed "s#image: farestekaya/devops-api:latest#image: $DEPLOY_IMAGE#" | kubectl apply -f -
 kubectl -n devops-api rollout status deployment/devops-api --timeout=180s
 if [ "$WITH_MONITORING" = "1" ] && [ -d k8s/monitoring ]; then
   for d in prometheus grafana jaeger; do kubectl -n monitoring rollout status "deployment/$d" --timeout=300s; done
