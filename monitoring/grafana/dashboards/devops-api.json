@@ -168,7 +168,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
+          "expr": "(sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -225,7 +225,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{status=~\"4..\",route!~\"/metrics|/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
+          "expr": "(sum(rate(http_requests_total{status=~\"4..\",route!~\"/metrics|/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -371,7 +371,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{status=~\"4..\",route!~\"/metrics|/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
+          "expr": "(sum(rate(http_requests_total{status=~\"4..\",route!~\"/metrics|/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
           "legendFormat": "4xx",
           "datasource": {
             "type": "prometheus",
@@ -380,7 +380,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
+          "expr": "(sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/health\"}[5m]))",
           "legendFormat": "5xx",
           "datasource": {
             "type": "prometheus",
