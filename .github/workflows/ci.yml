@@ -166,8 +166,13 @@ jobs:
           set -x
           # kube-proxy programme le NodePort de façon asynchrone : on attend qu'il réponde
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "$API_URL/health"
-          curl -fsS -X POST "$API_URL/items" -H 'Content-Type: application/json' -d '{"name":"ci","price":1}'
-          curl -fsS "$API_URL/items/1"
+          # Stockage en mémoire PAR POD : un GET peut atterrir sur l'autre replica,
+          # donc on ne relit pas l'item créé (ce serait un test aléatoire).
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/items" \
+            -H 'Content-Type: application/json' -d '{"name":"ci","price":1}')" = 201
+          curl -fsS "$API_URL/items" | grep -q '^\['
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/items" \
+            -H 'Content-Type: application/json' -d '{"price":-1}')" = 422
           test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/items/999999")" = 404
           curl -fsS "$API_URL/metrics" | grep -q http_requests_total
           kubectl -n devops-api logs deployment/devops-api --tail=5
