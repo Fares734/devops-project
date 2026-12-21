@@ -3,7 +3,7 @@
 [![CI/CD](https://github.com/Fares734/devops-project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fares734/devops-project/actions/workflows/ci.yml)
 [![Docker Hub](https://img.shields.io/docker/v/farestekaya/devops-api?label=Docker%20Hub&sort=date)](https://hub.docker.com/r/farestekaya/devops-api)
 
-Petite API REST (FastAPI, **< 150 lignes**) livrée de bout en bout avec les pratiques DevOps :
+Petite API REST (FastAPI, **137 lignes**, limite < 150) livrée de bout en bout avec les pratiques DevOps :
 tests et lint automatisés, image Docker durcie, pipeline CI/CD GitHub Actions, déploiement
 Kubernetes (kind), observabilité complète (métriques Prometheus, logs JSON, traces
 OpenTelemetry/Jaeger, dashboard Grafana) et sécurité (SAST Bandit, scan d'image Trivy,
@@ -41,8 +41,8 @@ DAST OWASP ZAP).
                  │  docker logs / kubectl logs      └──────────┘ └─────────┘        │
                  └──────────────────────────────────────────────────────────────────┘
 
- git push / PR ──► GitHub Actions : lint ─► tests ─► SAST ─► build ─► Trivy ─┬─► push Docker Hub (main)
-                                                                              └─► kind éphémère ─► ZAP (DAST)
+ git push / PR ──► GitHub Actions : lint ─► tests ─► SAST ─► build ─► Trivy ─► kind éphémère + ZAP (DAST)
+                                                                                        └─► push Docker Hub (main)
 ```
 
 | Composant | Technologie | Rôle |
@@ -123,7 +123,7 @@ uvicorn app.main:app --reload --port 8000     # http://localhost:8000/docs
 
 # Qualité
 ruff check . && ruff format --check .
-pytest --cov                                  # 15 tests, ~99 % de couverture
+pytest --cov                                  # 16 tests, ~99 % de couverture
 bandit -r app -c pyproject.toml               # SAST
 bash scripts/count-lines.sh                   # vérifie la limite de 150 lignes
 ```
@@ -202,8 +202,9 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml), déclenché sur
 
 ```
 lint ──► test ──┐
-     └─► sast ──┴─► build ──► trivy ──┬──► push Docker Hub        (main uniquement)
-                                      └──► deploy-dast : kind + smoke tests + ZAP
+     └─► sast ──┴─► build ──► trivy ──► deploy-dast ──► push Docker Hub
+                                        (kind + smoke     (main uniquement)
+                                         tests + ZAP)
 ```
 
 | Job | Contenu | Bloquant |
@@ -213,12 +214,12 @@ lint ──► test ──┐
 | `sast` | Bandit, rapports JSON/HTML/TXT en artefact | sévérité ≥ MEDIUM |
 | `build` | `docker buildx` avec cache, image passée aux jobs suivants en artefact | oui |
 | `trivy` | scan de l'image, rapport en artefact | seulement CVE CRITICAL corrigeables |
-| `push` | `latest` + SHA du commit vers Docker Hub, **même image** que celle testée | oui (main) |
 | `deploy-dast` | cluster kind éphémère, `deploy.sh`, smoke tests curl, ZAP baseline + ZAP API scan, rapports en artefact | smoke tests oui, ZAP non (rapport) |
+| `push` | `latest` + SHA du commit vers Docker Hub, **même image** que celle testée, scannée et déployée | oui (main) |
 
 - Les secrets Docker Hub viennent uniquement de **GitHub Secrets** (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`).
 - `permissions: contents: read`, actions tierces épinglées par SHA, `concurrency` pour annuler les exécutions obsolètes.
-- `main` est protégée : PR obligatoire, checks verts, branche à jour.
+- `main` est protégée : PR obligatoire, les 6 checks verts, branche à jour.
 
 ## Observabilité
 
@@ -243,9 +244,12 @@ lint ──► test ──┐
 | Scan d'image (CVE) | Trivy | CI `trivy` |
 | DAST (application en marche) | OWASP ZAP baseline + API scan (OpenAPI) | CI `deploy-dast` |
 | Secrets | GitHub Secrets, jamais dans le code | CI `push` |
+| En-têtes HTTP | `X-Content-Type-Options`, `Cross-Origin-Resource-Policy`, `Cache-Control: no-store` (ajoutés suite au rapport ZAP) | `app/observability.py` |
 | Durcissement conteneur | non-root, pip retiré, `--read-only` compatible | `Dockerfile` |
 | Durcissement Kubernetes | PSA `restricted`, `securityContext`, pas de token SA, RBAC minimal | `k8s/` |
 | Supply chain | versions épinglées, actions épinglées par SHA | `requirements*.txt`, `ci.yml` |
+
+Résultats actuels : Bandit **0 problème** ; Trivy **0 CRITICAL**, 0 CVE Python ; ZAP **0 alerte High/Medium/Low** (2 alertes Low corrigées, voir PR #23 et #25).
 
 Les rapports sont téléchargeables dans l'onglet *Actions* de chaque exécution (artefacts `sast-bandit-report`, `trivy-report`, `dast-zap-reports`).
 
