@@ -2,6 +2,12 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
-  - configmap.yaml
   - deployment.yaml
   - service.yaml
+# La ConfigMap reçoit un suffixe de hash (ex. devops-api-config-7h2k9) : toute modification
+# de la configuration change son nom, donc le Deployment, ce qui déclenche un rolling update.
+configMapGenerator:
+  - name: devops-api-config
+    namespace: devops-api
+    envs:
+      - api-config.env
