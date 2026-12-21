@@ -129,3 +129,74 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
           skip-setup-trivy: true
+
+  deploy-dast:
+    name: Déploiement kind + DAST (ZAP)
+    needs: trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docker-image
+          path: ${{ runner.temp }}
+      - run: docker load --input "${{ runner.temp }}/image.tar"
+
+      # Cluster Kubernetes éphémère : il n'existe que le temps de ce job
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: devops
+          config: k8s/kind-config.yaml
+
+      - name: Déploiement (API + Prometheus + Grafana + Jaeger)
+        run: bash scripts/deploy.sh "$IMAGE:$GITHUB_SHA"
+
+      - name: Exposition NodePort pour les tests (sans port-forward)
+        run: |
+          kubectl -n devops-api expose deployment devops-api --type=NodePort \
+            --name=devops-api-dast --port=80 --target-port=8000
+          PORT=$(kubectl -n devops-api get svc devops-api-dast -o jsonpath='{.spec.ports[0].nodePort}')
+          NODE_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' devops-control-plane)
+          echo "API_URL=http://$NODE_IP:$PORT" >> "$GITHUB_ENV"
+          echo "DAST_TARGET=http://devops-control-plane:$PORT" >> "$GITHUB_ENV"
+
+      - name: Smoke tests sur l'API déployée
+        run: |
+          set -x
+          # kube-proxy programme le NodePort de façon asynchrone : on attend qu'il réponde
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "$API_URL/health"
+          # Stockage en mémoire PAR POD : un GET peut atterrir sur l'autre replica,
+          # donc on ne relit pas l'item créé (ce serait un test aléatoire).
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/items" \
+            -H 'Content-Type: application/json' -d '{"name":"ci","price":1}')" = 201
+          curl -fsS "$API_URL/items" | grep -q '^\['
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/items" \
+            -H 'Content-Type: application/json' -d '{"price":-1}')" = 422
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/items/999999")" = 404
+          curl -fsS "$API_URL/metrics" | grep -q http_requests_total
+          kubectl -n devops-api logs deployment/devops-api --tail=5
+
+      - name: DAST - ZAP baseline (scan passif)
+        run: |
+          mkdir -p reports/zap && chmod 777 reports/zap
+          docker run --rm --network kind -v "$PWD/reports/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t "$DAST_TARGET" -r baseline.html -J baseline.json -w baseline.md -I
+
+      - name: DAST - ZAP API scan (actif, à partir de l'OpenAPI)
+        run: |
+          docker run --rm --network kind -v "$PWD/reports/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t "$DAST_TARGET/openapi.json" -f openapi -r api-scan.html -J api-scan.json -w api-scan.md -I
+          cat reports/zap/api-scan.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dast-zap-reports
+          path: reports/zap/
+
+      - name: État du cluster (diagnostic)
+        if: always()
+        run: kubectl get pods -A -o wide && kubectl -n devops-api describe deployment devops-api | tail -20
