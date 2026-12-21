@@ -164,7 +164,8 @@ jobs:
       - name: Smoke tests sur l'API déployée
         run: |
           set -x
-          curl -fsS "$API_URL/health"
+          # kube-proxy programme le NodePort de façon asynchrone : on attend qu'il réponde
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "$API_URL/health"
           curl -fsS -X POST "$API_URL/items" -H 'Content-Type: application/json' -d '{"name":"ci","price":1}'
           curl -fsS "$API_URL/items/1"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/items/999999")" = 404
