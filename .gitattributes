@@ -1,0 +1,5 @@
+# Normalise les fins de ligne en LF (scripts bash et YAML exécutés sous Linux)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary
