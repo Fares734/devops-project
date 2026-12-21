@@ -61,3 +61,10 @@ def test_unhandled_error_returns_500_and_is_logged(api_logs):
     levels = [rec.levelname for rec in api_logs.records]
     assert levels[-2:] == ["ERROR", "ERROR"]  # exception + log de requête
     assert "RuntimeError" in api_logs.text
+
+
+def test_security_headers_on_every_response():
+    for r in (client.get("/health"), client.get("/items/9999"), client.post("/items", json={})):
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+        assert r.headers["Cross-Origin-Resource-Policy"] == "same-origin"
+        assert r.headers["Cache-Control"] == "no-store"
