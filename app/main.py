@@ -1,11 +1,15 @@
-"""Items REST API: in-memory storage, health check."""
+"""Items REST API: in-memory storage, health check and Prometheus metrics."""
 
 from itertools import count
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
+from app.observability import instrument
+
 app = FastAPI(title="devops-api", version="1.0.0")
+instrument(app)
 
 
 class ItemIn(BaseModel):
@@ -44,3 +48,8 @@ def get_item(item_id: int) -> Item:
     if item_id not in items:
         raise HTTPException(status_code=404, detail="Item not found")
     return items[item_id]
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
