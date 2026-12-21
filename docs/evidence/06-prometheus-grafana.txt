@@ -1,0 +1,27 @@
+# Prometheus (dans kind) : cibles découvertes automatiquement (kubernetes_sd_configs)
+   devops-api devops-api-6b74d74887-g7spm http://10.244.0.16:8000/metrics up
+   devops-api devops-api-6b74d74887-wmxss http://10.244.0.17:8000/metrics up
+
+# Requêtes du dashboard Grafana
+
+$ PromQL: sum(rate(http_requests_total{route!~"/metrics|/health"}[5m]))
+   {} => 0.2075929568144049
+
+$ PromQL: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~"/metrics|/health"}[5m])))
+   {} => 0.004831896551724138
+
+$ PromQL: sum(rate(http_requests_total{status=~"4..",route!~"/metrics|/health"}[5m])) / sum(rate(http_requests_total{route!~"/metrics|/health"}[5m]))
+   {} => 0.13559322033898305
+
+$ PromQL: (sum(rate(http_requests_total{status=~"5..",route!~"/metrics|/health"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~"/metrics|/health"}[5m]))
+   {} => 0   (aucune erreur serveur)
+
+$ PromQL: sum by (pod, route, status) (http_requests_total{route!~"/metrics|/health"})
+   {'pod': 'devops-api-6b74d74887-g7spm', 'route': '/items', 'status': '201'} => 31
+   {'pod': 'devops-api-6b74d74887-g7spm', 'route': '/items', 'status': '200'} => 30
+   {'pod': 'devops-api-6b74d74887-g7spm', 'route': '/items/{item_id}', 'status': '200'} => 30
+   {'pod': 'devops-api-6b74d74887-g7spm', 'route': '/items/{item_id}', 'status': '404'} => 7
+   {'pod': 'devops-api-6b74d74887-g7spm', 'route': '/items', 'status': '422'} => 4
+
+# Grafana : dashboard provisionné depuis monitoring/grafana/dashboards/devops-api.json
+   DevOps API -> http://localhost:3000/d/devops-api/devops-api

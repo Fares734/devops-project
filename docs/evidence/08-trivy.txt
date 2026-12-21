@@ -1,0 +1,10 @@
+# Trivy - scan de l'image (CI, run 50762646630, artefact trivy-report)
+│ /home/runner/work/_temp/image.tar (debian 13.8)                                  │   debian   │       211       │    -    │
+/home/runner/work/_temp/image.tar (debian 13.8)
+Total: 211 (UNKNOWN: 20, LOW: 68, MEDIUM: 72, HIGH: 51, CRITICAL: 0)
+
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                      Target                                      │    Type    │ Vulnerabilities │ Secrets │

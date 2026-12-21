@@ -1,0 +1,60 @@
+$ kubectl get nodes
+NAME                   STATUS   ROLES           AGE   VERSION
+devops-control-plane   Ready    control-plane   94m   v1.37.0
+
+$ kubectl get pods -A -o wide
+NAMESPACE            NAME                                           READY   STATUS    RESTARTS      AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+devops-api           devops-api-6b74d74887-g7spm                    1/1     Running   0             12m   10.244.0.16   devops-control-plane   <none>           <none>
+devops-api           devops-api-6b74d74887-wmxss                    1/1     Running   0             12m   10.244.0.17   devops-control-plane   <none>           <none>
+kube-system          coredns-559f6c778d-kffd6                       1/1     Running   0             94m   10.244.0.2    devops-control-plane   <none>           <none>
+kube-system          coredns-559f6c778d-p9v68                       1/1     Running   0             94m   10.244.0.4    devops-control-plane   <none>           <none>
+kube-system          etcd-devops-control-plane                      1/1     Running   0             94m   172.19.0.2    devops-control-plane   <none>           <none>
+kube-system          kindnet-b8mld                                  1/1     Running   0             94m   172.19.0.2    devops-control-plane   <none>           <none>
+kube-system          kube-apiserver-devops-control-plane            1/1     Running   0             94m   172.19.0.2    devops-control-plane   <none>           <none>
+kube-system          kube-controller-manager-devops-control-plane   1/1     Running   3 (11m ago)   94m   172.19.0.2    devops-control-plane   <none>           <none>
+kube-system          kube-proxy-wtnv7                               1/1     Running   0             94m   172.19.0.2    devops-control-plane   <none>           <none>
+kube-system          kube-scheduler-devops-control-plane            1/1     Running   5 (11m ago)   94m   172.19.0.2    devops-control-plane   <none>           <none>
+local-path-storage   local-path-provisioner-75f7fc7dc5-tjtbp        1/1     Running   0             94m   10.244.0.3    devops-control-plane   <none>           <none>
+monitoring           grafana-6486cb884c-zktws                       1/1     Running   0             20m   10.244.0.15   devops-control-plane   <none>           <none>
+monitoring           jaeger-fb89695f7-7lsrq                         1/1     Running   0             88m   10.244.0.7    devops-control-plane   <none>           <none>
+monitoring           prometheus-84d766f7f6-qgkkz                    1/1     Running   0             20m   10.244.0.14   devops-control-plane   <none>           <none>
+
+$ kubectl -n devops-api get deploy,rs,svc,cm
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/devops-api   2/2     2            2           93m
+
+NAME                                    DESIRED   CURRENT   READY   AGE
+replicaset.apps/devops-api-6b74d74887   2         2         2       12m
+replicaset.apps/devops-api-75c6896694   0         0         0       93m
+replicaset.apps/devops-api-cb78bb4b7    0         0         0       88m
+
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/devops-api   ClusterIP   10.96.194.28   <none>        80/TCP    93m
+
+NAME                                     DATA   AGE
+configmap/devops-api-config-2h42mbdb5h   3      88m
+configmap/kube-root-ca.crt               1      93m
+
+$ kubectl -n devops-api describe deploy devops-api (extrait)
+Replicas:               2 desired | 2 updated | 2 total | 2 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  0 max unavailable, 1 max surge
+  Containers:
+   api:
+    Image:      devops-api:img-4f9608e9c014
+    Port:       8000/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      50m
+      memory:   96Mi
+    Liveness:   http-get http://:http/health delay=10s timeout=1s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:http/health delay=3s timeout=1s period=5s #success=1 #failure=3
+    Environment Variables from:
+      devops-api-config-2h42mbdb5h  ConfigMap  Optional: false
+    Environment:                    <none>
+    Mounts:                         <none>
+  Volumes:                          <none>

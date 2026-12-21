@@ -1,0 +1,30 @@
+$ bash scripts/count-lines.sh
+Lignes de code applicatif (app/*.py) : 137 / limite < 150
+   0 app/__init__.py
+  55 app/main.py
+  82 app/observability.py
+ 137 total
+
+$ ruff check . && ruff format --check .
+All checks passed!
+13 files already formatted
+
+$ pytest --cov --cov-report=term-missing -v
+============================= test session starts =============================
+testpaths: tests
+collected 16 items
+
+tests\test_api.py ..........                                             [ 62%]
+tests\test_observability.py ......                                       [100%]
+
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.2-final-0 _______________
+
+Name                   Stmts   Miss  Cover   Missing
+----------------------------------------------------
+app\__init__.py            0      0   100%
+app\main.py               33      0   100%
+app\observability.py      56      1    98%   54
+----------------------------------------------------
+TOTAL                     89      1    99%
+============================= 16 passed in 3.21s ==============================

@@ -1,0 +1,52 @@
+# API déployée dans kind, via : kubectl -n devops-api port-forward svc/devops-api 8081:80
+
+$ curl -i http://localhost:8081/health
+HTTP/1.1 200 OK
+date: Mon, 21 Dec 2026 08:49:13 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+x-content-type-options: nosniff
+cross-origin-resource-policy: same-origin
+cache-control: no-store
+x-trace-id: 00000000000000000000000000000000
+
+{"status":"ok"}
+
+$ curl -s -X POST http://localhost:8081/items -H 'Content-Type: application/json' -d '{"name":"stylo","price":1.5,"description":"bleu"}'
+{"name":"stylo","price":1.5,"description":"bleu","id":31}
+
+$ curl -i http://localhost:8081/items/999999
+HTTP/1.1 404 Not Found
+date: Mon, 21 Dec 2026 08:49:13 GMT
+server: uvicorn
+content-length: 27
+content-type: application/json
+x-content-type-options: nosniff
+cross-origin-resource-policy: same-origin
+cache-control: no-store
+x-trace-id: f8ca78effcda2273a866681d1c118abb
+
+{"detail":"Item not found"}
+
+$ curl -s -X POST http://localhost:8081/items -H 'Content-Type: application/json' -d '{"name":"","price":-1}'
+{"detail":[{"type":"string_too_short","loc":["body","name"],"msg":"String should have at least 1 character","input":"","ctx":{"min_length":1}},{"type":"greater_than_equal","loc":["body","price"],"msg":"Input should be greater than or equal to 0","input":-1,"ctx":{"ge":0.0}}]}
+
+$ curl -s http://localhost:8081/metrics | grep -E '^http_request'   (extrait)
+http_requests_total{method="GET",route="/health",status="200"} 230.0
+http_requests_total{method="GET",route="/metrics",status="200"} 149.0
+http_requests_total{method="POST",route="/items",status="201"} 31.0
+http_requests_total{method="GET",route="/items",status="200"} 30.0
+http_requests_total{method="GET",route="/items/{item_id}",status="200"} 30.0
+http_requests_total{method="GET",route="/items/{item_id}",status="404"} 7.0
+http_requests_total{method="POST",route="/items",status="422"} 4.0
+http_request_duration_seconds_count{method="GET",route="/health"} 230.0
+http_request_duration_seconds_sum{method="GET",route="/health"} 0.39526465099697816
+http_request_duration_seconds_count{method="GET",route="/metrics"} 149.0
+http_request_duration_seconds_sum{method="GET",route="/metrics"} 0.44833935100450617
+http_request_duration_seconds_count{method="POST",route="/items"} 35.0
+http_request_duration_seconds_sum{method="POST",route="/items"} 0.27577114699943195
+http_request_duration_seconds_count{method="GET",route="/items"} 30.0
+http_request_duration_seconds_sum{method="GET",route="/items"} 0.05057380100060982
+http_request_duration_seconds_count{method="GET",route="/items/{item_id}"} 37.0
+http_request_duration_seconds_sum{method="GET",route="/items/{item_id}"} 0.06855864399767597
