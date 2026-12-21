@@ -4,7 +4,8 @@ FROM python:3.14-slim AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 COPY requirements.txt .
-RUN /opt/venv/bin/pip install -r requirements.txt
+RUN /opt/venv/bin/pip install -r requirements.txt \
+    && /opt/venv/bin/pip uninstall -y pip  # pip n'est pas utile à l'exécution
 
 # ---------- Étape 2 : runtime — image minimale, sans pip cache ni outils de build ----------
 FROM python:3.14-slim AS runtime
@@ -13,8 +14,10 @@ LABEL org.opencontainers.image.title="devops-api" \
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-# Utilisateur non-root avec un UID fixe (référencé par le securityContext Kubernetes)
-RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+# Retire pip du Python système (et le setuptools qu'il embarque, signalé par Trivy) ;
+# crée un utilisateur non-root avec un UID fixe (référencé par le securityContext Kubernetes)
+RUN python -m pip uninstall -y pip \
+    && groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY app/ ./app/
