@@ -8,7 +8,7 @@ de `docs/EVIDENCE.md`.
 |---|---|---|---|---|
 | 1 | **Titre & objectif** | 0:30 | Nom, projet « devops-api », lien du dépôt, badge CI vert | « Une petite API, mais toute la chaîne DevOps autour : du commit jusqu'au cluster, observée et sécurisée. » |
 | 2 | **Architecture** | 1:00 | Schéma du README (API, Prometheus, Grafana, Jaeger, kind, CI) | Les 3 environnements : local (Python), compose, Kubernetes ; une seule config de monitoring partagée. |
-| 3 | **Backend (< 150 lignes)** | 0:45 | 5 endpoints, Pydantic, 137 lignes, 16 tests, 99 % de couverture | 422 automatiques grâce à Pydantic ; stockage en mémoire = choix assumé (limite avec 2 replicas). |
+| 3 | **Backend (< 150 lignes)** | 0:45 | 5 endpoints, Pydantic, 141 lignes, 22 tests, 99 % de couverture | 422 automatiques grâce à Pydantic ; stockage en mémoire = choix assumé (limite avec 2 replicas). |
 | 4 | **Workflow GitHub** | 0:45 | Capture du Project + liste des PR (une par issue) + protection de `main` + peer review | Issue → branche → PR → CI verte → squash merge ; Conventional Commits. |
 | 5 | **Pipeline CI/CD** | 1:15 | Capture de la pipeline verte (graphe des jobs) | Une image construite une fois, scannée, déployée et publiée telle quelle ; push uniquement sur `main` ; kind éphémère. |
 | 6 | **Conteneurisation** | 0:45 | Dockerfile multi-stage, non-root, healthcheck, compose, image Docker Hub (latest + SHA) | slim plutôt qu'Alpine ; pip retiré après le rapport Trivy. |

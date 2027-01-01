@@ -13,7 +13,7 @@ marqués **📸 capture à faire** doivent être capturés à la main (navigateu
 
 | # | Preuve | Fichier généré | Capture à faire |
 |---|---|---|---|
-| 1 | Backend < 150 lignes, lint, 16 tests, couverture | [01-quality.txt](evidence/01-quality.txt) | non |
+| 1 | Backend < 150 lignes, lint, 22 tests, couverture | [01-quality.txt](evidence/01-quality.txt) | non |
 | 2 | SAST Bandit : 0 problème | [02-bandit.txt](evidence/02-bandit.txt) | non |
 | 3 | API + en-têtes + endpoint `/metrics` | [03-api-and-metrics.txt](evidence/03-api-and-metrics.txt) | non |
 | 4 | Logs JSON avec `trace_id` | [04-logs-json.txt](evidence/04-logs-json.txt) | non |
@@ -36,7 +36,7 @@ bash scripts/count-lines.sh
 ruff check . && ruff format --check .
 pytest --cov --cov-report=term-missing -v
 ```
-**Attendu** : `Lignes de code applicatif (app/*.py) : 137 / limite < 150` ; `All checks passed!` ;
+**Attendu** : `Lignes de code applicatif (app/*.py) : 141 / limite < 150` ; `All checks passed!` ;
 `16 passed`, couverture totale **99 %**. → [01-quality.txt](evidence/01-quality.txt)
 
 ## 2. SAST (Bandit)
@@ -152,7 +152,7 @@ docker pull farestekaya/devops-api:latest && docker run --rm -p 8000:8000 farest
 - Issues : https://github.com/Fares734/devops-project/issues?q=is%3Aissue (toutes fermées par une PR)
 - Pull Requests : https://github.com/Fares734/devops-project/pulls?q=is%3Apr (📸 liste)
 - Protection de `main` : *Settings › Branches* (📸 règle avec les 6 checks requis)
-- **Peer review** : 📸 la PR relue par ton camarade (ses commentaires + tes réponses) **et** la PR de ton camarade avec **tes** commentaires (c'est celle-ci qui est notée). Modèles : [PEER_REVIEW.md](PEER_REVIEW.md).
+- **Peer review** : 📸 la PR relue par ton camarade (ses commentaires + tes réponses) **et** la PR de ton camarade avec **tes** commentaires (c'est celle-ci qui est notée).
 
 ## Où ranger les captures
 

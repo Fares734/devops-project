@@ -3,7 +3,7 @@
 [![CI/CD](https://github.com/Fares734/devops-project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fares734/devops-project/actions/workflows/ci.yml)
 [![Docker Hub](https://img.shields.io/docker/v/farestekaya/devops-api?label=Docker%20Hub&sort=date)](https://hub.docker.com/r/farestekaya/devops-api)
 
-Petite API REST (FastAPI, **137 lignes**, limite < 150) livrée de bout en bout avec les pratiques DevOps :
+Petite API REST (FastAPI, **141 lignes**, limite < 150) livrée de bout en bout avec les pratiques DevOps :
 tests et lint automatisés, image Docker durcie, pipeline CI/CD GitHub Actions, déploiement
 Kubernetes (kind), observabilité complète (métriques Prometheus, logs JSON, traces
 OpenTelemetry/Jaeger, dashboard Grafana) et sécurité (SAST Bandit, scan d'image Trivy,
@@ -11,7 +11,7 @@ DAST OWASP ZAP).
 
 - Suivi des tâches : [GitHub Project](https://github.com/users/Fares734/projects/1) · [Issues](https://github.com/Fares734/devops-project/issues) · [Pull Requests](https://github.com/Fares734/devops-project/pulls?q=is%3Apr)
 - Image : [`farestekaya/devops-api`](https://hub.docker.com/r/farestekaya/devops-api) (tags `latest` et SHA du commit)
-- Documents : [rapport](docs/REPORT.md) · [présentation](docs/PRESENTATION.md) · [preuves](docs/EVIDENCE.md) · [comprendre le projet](docs/UNDERSTAND.md) · [peer review](docs/PEER_REVIEW.md)
+- Documents : [rapport](docs/REPORT.md) · [présentation](docs/PRESENTATION.md) · [preuves](docs/EVIDENCE.md) · [comprendre le projet](docs/UNDERSTAND.md)
 
 ## Sommaire
 
@@ -61,7 +61,7 @@ DAST OWASP ZAP).
 | Méthode | Route | Réponses |
 |---|---|---|
 | `GET` | `/health` | `200 {"status":"ok"}` |
-| `GET` | `/items` | `200` liste des items |
+| `GET` | `/items?limit=&offset=` | `200` liste paginée (`limit` 1–1000, défaut 100 · `offset` ≥ 0) · `422` paramètres invalides |
 | `POST` | `/items` | `201` item créé · `422` corps invalide |
 | `GET` | `/items/{id}` | `200` item · `404` inconnu · `422` id non entier |
 | `GET` | `/metrics` | `200` métriques au format Prometheus |
@@ -82,6 +82,7 @@ curl -X POST http://localhost:8000/items \
 # {"name":"stylo","price":1.5,"description":"bleu","id":1}
 
 curl http://localhost:8000/items
+curl 'http://localhost:8000/items?limit=10&offset=20'
 # [{"name":"stylo","price":1.5,"description":"bleu","id":1}]
 
 curl http://localhost:8000/items/1
@@ -123,7 +124,7 @@ uvicorn app.main:app --reload --port 8000     # http://localhost:8000/docs
 
 # Qualité
 ruff check . && ruff format --check .
-pytest --cov                                  # 16 tests, ~99 % de couverture
+pytest --cov                                  # 22 tests, ~99 % de couverture
 bandit -r app -c pyproject.toml               # SAST
 bash scripts/count-lines.sh                   # vérifie la limite de 150 lignes
 ```
