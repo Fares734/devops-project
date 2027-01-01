@@ -9,7 +9,7 @@ Concevoir, livrer et exploiter une petite API REST en appliquant la chaîne DevO
 gestion des tâches, intégration et déploiement continus, conteneurisation, Kubernetes,
 observabilité et sécurité.
 
-Le service est une API **FastAPI** (Python 3.14) de **137 lignes** exposant `GET /health`,
+Le service est une API **FastAPI** (Python 3.14) de **141 lignes** exposant `GET /health`,
 `GET /items`, `POST /items`, `GET /items/{id}` et `GET /metrics`, avec un stockage en mémoire.
 Il tourne dans trois environnements : en local (Uvicorn), en **docker compose** avec sa stack
 d'observabilité (Prometheus, Grafana, Jaeger) et dans un cluster **Kubernetes kind** (2 replicas
@@ -28,7 +28,7 @@ GitHub Actions : lint ► tests ► SAST ► build ► Trivy ► kind éphémèr
 
 | Domaine | Outils |
 |---|---|
-| Code & tests | FastAPI, Pydantic, pytest (16 tests, ~99 % de couverture), ruff |
+| Code & tests | FastAPI, Pydantic, pytest (22 tests, ~99 % de couverture), ruff |
 | Gestion de projet | GitHub Issues (15), GitHub Project, une branche + une PR par tâche, Conventional Commits, squash merge |
 | Conteneurs | Docker multi-stage `python:3.14-slim`, docker compose |
 | CI/CD | GitHub Actions, Docker Hub |

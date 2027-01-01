@@ -41,6 +41,29 @@ def test_list_items_after_create():
     assert [i["name"] for i in client.get("/items").json()] == ["a", "b"]
 
 
+def test_list_items_default_limit_is_100():
+    for i in range(105):
+        client.post("/items", json={"name": f"item-{i}", "price": i})
+    assert len(client.get("/items").json()) == 100
+
+
+def test_list_items_limit_and_offset():
+    for name in "abcde":
+        client.post("/items", json={"name": name, "price": 1})
+    r = client.get("/items", params={"limit": 2, "offset": 1})
+    assert r.status_code == 200
+    assert [i["name"] for i in r.json()] == ["b", "c"]
+    assert client.get("/items", params={"offset": 10}).json() == []
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"limit": 0}, {"limit": 1001}, {"offset": -1}, {"limit": "abc"}],
+)
+def test_list_items_invalid_pagination_returns_422(params):
+    assert client.get("/items", params=params).status_code == 422
+
+
 def test_get_unknown_item_returns_404():
     r = client.get("/items/9999")
     assert r.status_code == 404

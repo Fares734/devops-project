@@ -1,8 +1,9 @@
 """Items REST API: in-memory storage, health check and Prometheus metrics."""
 
-from itertools import count
+from itertools import count, islice
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Query, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
@@ -32,8 +33,11 @@ def health() -> dict[str, str]:
 
 
 @app.get("/items")
-def list_items() -> list[Item]:
-    return list(items.values())
+def list_items(
+    limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[Item]:
+    return list(islice(items.values(), offset, offset + limit))
 
 
 @app.post("/items", status_code=201)

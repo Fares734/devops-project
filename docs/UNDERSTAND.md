@@ -28,13 +28,13 @@ sur le pod B, et tout est perdu au redémarrage. En production on mettrait une b
 (PostgreSQL) ou un cache partagé (Redis) : l'API deviendrait *stateless*. Le sujet demandait un
 stockage simple ; l'important ici est la chaîne DevOps.
 
-**Code applicatif : 137 lignes** (`bash scripts/count-lines.sh`, vérifié aussi en CI).
+**Code applicatif : 141 lignes** (`bash scripts/count-lines.sh`, vérifié aussi en CI).
 
 ---
 
 ## 2. Les tests : `tests/`
 
-**Ce qu'on a fait.** 16 tests pytest avec le `TestClient` de FastAPI (il appelle l'application
+**Ce qu'on a fait.** 22 tests pytest avec le `TestClient` de FastAPI (il appelle l'application
 en mémoire, sans lancer de serveur) :
 - cas nominaux : health, liste vide, création, lecture, liste après création ;
 - erreurs : 404 (id inconnu), 422 (corps vide, nom vide, prix négatif, mauvais type, id non entier) ;
@@ -279,7 +279,7 @@ ZAP qui fait échouer la CI sur des alertes précises.
 - **Une branche + une PR par issue**, `Closes #n` ferme l'issue au merge.
 - **Conventional Commits** : `feat:`, `fix:`, `build:`, `ci:`, `docs:`, `chore:` → historique lisible.
 - **Squash merge** : un commit propre par PR sur `main`.
-- **Peer review** : voir `docs/PEER_REVIEW.md` (grille et modèles de commentaires).
+- **Peer review** : un camarade relit une PR de code (ici la pagination de `GET /items`), commente les lignes, on répond et on résout chaque conversation avant le merge.
 
 ---
 
